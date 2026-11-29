@@ -140,7 +140,7 @@
         #fsButton.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
         #fsButton svg { width: 18px; height: 18px; stroke: var(--gold-light); }
 
-        /* ================= LINK BUTTONS (appear at video midpoint) ================= */
+        /* ================= LINK BUTTONS (appear after 10 s of video) ================= */
         #linksBar {
             position: fixed; z-index: 9100; left: 0; right: 0; bottom: 96px;
             display: flex; justify-content: center; gap: 12px; direction: rtl;
@@ -564,7 +564,7 @@
         // LIVE TUNING (add to the link):  cf, beta, smooth, dead, raw, miss, warm
         //   fx    = entrance effect: grow (default) / unfold / fade
         //   burst=0 = no gold sparkles      tap=0 = no sparkles under the finger
-        //   debug = show the status text      stats = FPS counter      nov = red test plane
+        //   debug = show the status text      stats = FPS counter
         window.tune = { warmupTolerance: 3, missTolerance: 10, filterMinCF: 0.0001, filterBeta: 5, smooth: 0.12, dead: 1, raw: false };
         (function () {
             var q = new URLSearchParams(location.search);
@@ -586,12 +586,7 @@
 
             if (q.has("stats")) scene.setAttribute("stats", "true");
             if (q.has("debug")) document.querySelector("#status").style.display = "block";
-            window.noVideo = q.has("nov");
-            if (window.noVideo) {
-                var av = document.querySelector("#arVideo");
-                av.removeAttribute("src");
-                av.setAttribute("material", "shader: flat; color: #ff0044; side: double; transparent: true");
-            }
+            window.noVideo = false;   // red test plane removed
         })();
     </script>
 
@@ -611,7 +606,7 @@
         const linksBar    = document.querySelector("#linksBar");
 
         let started = false;
-        let linksShown = false;   // becomes true once the video reaches its midpoint (stays on after)
+        let linksShown = false;   // becomes true after 10 s of playback (stays on after)
         let targetVisible = false;
         let fullMode = false;
         let audioChecked = false;
@@ -623,10 +618,10 @@
             linksBar.classList.toggle("on", started && linksShown && !fullMode);
         }
 
-        // ---------------- LINK BUTTONS: show at the middle of the video ----------------
+        // ---------------- LINK BUTTONS: show after 10 seconds of playback ----------------
         video.addEventListener("timeupdate", function () {
             if (linksShown || !started || !video.duration || !isFinite(video.duration)) return;
-            if (video.currentTime >= video.duration / 2) {
+            if (video.currentTime >= Math.min(10, video.duration * 0.9)) {   // 10 s (or near the end if the video is shorter)
                 linksShown = true;
                 updateUI();
             }
@@ -659,7 +654,7 @@
         video.addEventListener("loadedmetadata", function () {
             status.textContent = video.videoWidth === 0
                 ? "VIDEO CODEC NOT SUPPORTED - re-encode as H.264 8-bit"
-                : "[v15] Video OK " + video.videoWidth + "x" + video.videoHeight + tuneText();
+                : "[v16] Video OK " + video.videoWidth + "x" + video.videoHeight + tuneText();
         });
 
         async function waitForVideo() {
@@ -718,7 +713,7 @@
                     video.muted = true;          // no tap yet -> muted; next tap turns sound on
                     await video.play();
                 }
-                status.textContent = "[v15] Playing | sound: " + (video.muted ? "OFF" : "ON") + tuneText();
+                status.textContent = "[v16] Playing | sound: " + (video.muted ? "OFF" : "ON") + tuneText();
                 setTimeout(checkAudioTrack, 2000);
             } catch (error) {
                 console.error("PLAYBACK ERROR:", error);
