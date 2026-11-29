@@ -1,57 +1,191 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <meta name="theme-color" content="#0b0b0f">
     <title>Ghasr Negar AR</title>
 
     <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-font-face.css">
 
     <style>
-        body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; }
-
-        #startButton {
-            position: fixed; z-index: 9999; top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
-            padding: 18px 35px; font-size: 18px; border: none; border-radius: 12px;
-            background: black; color: white;
+        :root {
+            --gold: #d4af37;
+            --gold-light: #f3dc8a;
+            --bg: #0b0b0f;
         }
 
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0; overflow: hidden; background: #000;
+            font-family: Vazirmatn, Tahoma, Arial, sans-serif;
+        }
+
+        /* ================= START SCREEN ================= */
+        #startScreen {
+            position: fixed; inset: 0; z-index: 10000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 22px; direction: rtl; text-align: center; color: #fff;
+            background:
+                radial-gradient(circle at 50% 35%, rgba(212,175,55,0.18), transparent 55%),
+                linear-gradient(180deg, #14131a 0%, var(--bg) 100%);
+            transition: opacity 0.6s ease, visibility 0.6s;
+        }
+        #startScreen.hide { opacity: 0; visibility: hidden; }
+
+        #logoWrap {
+            width: 150px; height: 150px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            border: 1.5px solid rgba(212,175,55,0.55);
+            box-shadow: 0 0 40px rgba(212,175,55,0.25), inset 0 0 25px rgba(212,175,55,0.12);
+            animation: logoIn 1.1s ease both, glow 3s ease-in-out 1.1s infinite;
+        }
+        #logo { max-width: 100px; max-height: 100px; }
+        #logoText {
+            display: none; font-size: 30px; font-weight: 800; line-height: 1.3;
+            background: linear-gradient(135deg, var(--gold-light), var(--gold));
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+        }
+
+        #brandName {
+            font-size: 28px; font-weight: 800; letter-spacing: 1px;
+            background: linear-gradient(135deg, var(--gold-light), var(--gold) 60%, #a8841f);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            animation: fadeUp 0.9s ease 0.3s both;
+        }
+        #tagline {
+            margin-top: -14px; font-size: 15px; color: rgba(255,255,255,0.65);
+            animation: fadeUp 0.9s ease 0.45s both;
+        }
+
+        #startButton {
+            margin-top: 18px; padding: 15px 48px;
+            font-family: inherit; font-size: 18px; font-weight: 700; color: #1a1408;
+            border: none; border-radius: 40px; cursor: pointer;
+            background: linear-gradient(135deg, var(--gold-light), var(--gold));
+            box-shadow: 0 8px 25px rgba(212,175,55,0.35);
+            animation: fadeUp 0.9s ease 0.6s both, pulse 2.2s ease-in-out 1.6s infinite;
+        }
+        #startButton:active { transform: scale(0.96); }
+
+        #hint {
+            position: absolute; bottom: 28px; font-size: 12px; color: rgba(255,255,255,0.4);
+            animation: fadeUp 0.9s ease 0.8s both;
+        }
+
+        @keyframes logoIn { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        @keyframes glow {
+            0%,100% { box-shadow: 0 0 30px rgba(212,175,55,0.2), inset 0 0 20px rgba(212,175,55,0.1); }
+            50%     { box-shadow: 0 0 55px rgba(212,175,55,0.4), inset 0 0 30px rgba(212,175,55,0.2); }
+        }
+        @keyframes pulse {
+            0%,100% { box-shadow: 0 8px 25px rgba(212,175,55,0.35), 0 0 0 0 rgba(212,175,55,0.45); }
+            50%     { box-shadow: 0 8px 25px rgba(212,175,55,0.35), 0 0 0 12px rgba(212,175,55,0); }
+        }
+
+        /* ================= SCAN GUIDE ================= */
+        #scanGuide {
+            position: fixed; inset: 0; z-index: 9000; pointer-events: none;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+            opacity: 0; transition: opacity 0.5s ease;
+        }
+        #scanGuide.on { opacity: 1; }
+
+        #scanFrame {
+            position: relative; width: 70vmin; height: 70vmin; max-width: 340px; max-height: 340px;
+            animation: breathe 2.4s ease-in-out infinite;
+        }
+        .corner {
+            position: absolute; width: 44px; height: 44px; border: 4px solid var(--gold);
+            filter: drop-shadow(0 0 6px rgba(212,175,55,0.7));
+        }
+        .tl { top: 0; left: 0;  border-right: none; border-bottom: none; border-top-left-radius: 16px; }
+        .tr { top: 0; right: 0; border-left: none;  border-bottom: none; border-top-right-radius: 16px; }
+        .bl { bottom: 0; left: 0;  border-right: none; border-top: none; border-bottom-left-radius: 16px; }
+        .br { bottom: 0; right: 0; border-left: none;  border-top: none; border-bottom-right-radius: 16px; }
+
+        #scanLine {
+            position: absolute; left: 8%; right: 8%; height: 2px; top: 10%;
+            background: linear-gradient(90deg, transparent, var(--gold-light), transparent);
+            box-shadow: 0 0 12px var(--gold);
+            animation: scan 2.2s ease-in-out infinite;
+        }
+
+        #scanText {
+            direction: rtl; color: #fff; font-size: 16px; font-weight: 600;
+            padding: 10px 22px; border-radius: 30px;
+            background: rgba(0,0,0,0.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+            border: 1px solid rgba(212,175,55,0.35);
+        }
+
+        @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(0.95); } }
+        @keyframes scan { 0% { top: 10%; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { top: 90%; opacity: 0; } }
+
+        /* ================= FULLSCREEN BUTTON ================= */
+        #fsButton {
+            position: fixed; z-index: 9100; bottom: 34px; left: 50%;
+            transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+            display: flex; align-items: center; gap: 8px; direction: rtl;
+            padding: 11px 22px; border-radius: 30px; cursor: pointer;
+            font-family: inherit; font-size: 15px; font-weight: 600; color: #fff;
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(212,175,55,0.6);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        #fsButton.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+        #fsButton svg { width: 18px; height: 18px; stroke: var(--gold-light); }
+
+        /* ================= FULLSCREEN PLAYER ================= */
+        #fullBox {
+            position: fixed; inset: 0; z-index: 9500; background: #000;
+            display: none; align-items: center; justify-content: center;
+        }
+        #fullBox.on { display: flex; animation: fadeIn 0.35s ease; }
+        #fullBox video { width: 100%; height: 100%; object-fit: contain; display: block !important; }
+        #closeFull {
+            position: absolute; top: 16px; right: 16px; z-index: 2;
+            width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.55); border: 1px solid rgba(212,175,55,0.6);
+        }
+        #closeFull svg { width: 20px; height: 20px; stroke: #fff; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* ================= DEBUG TEXT (hidden; ?debug shows it) ================= */
         #status {
-            position: fixed; z-index: 9999; bottom: 30px; width: 100%;
-            text-align: center; color: white; font-size: 16px;
-            text-shadow: 0 0 4px black; pointer-events: none;
+            position: fixed; z-index: 9999; top: 10px; width: 100%;
+            text-align: center; color: white; font-size: 13px;
+            text-shadow: 0 0 4px black; pointer-events: none; display: none;
         }
     </style>
 
     <script>
         // ------------------------------------------------------------------
-        // SMOOTH-FOLLOW: an extra anti-shake layer on top of MindAR's own filter.
-        // The video no longer sits directly on the tracked image; it FOLLOWS it.
-        //  - tiny movements (tracking noise when the phone is still) -> heavily smoothed = no shaking
-        //  - big movements (you really move the phone) -> follows fast = little lag
-        // ------------------------------------------------------------------
-        // v11: 3 stages
-        //  1) pre-filter: averages the raw tracking pose (cuts the noise in half)
-        //  2) DEAD ZONE: if the change is smaller than the dead zone -> the video stays LOCKED (no shake)
+        // SMOOTH-FOLLOW (anti-shake, same settings as v11)
+        //  1) pre-filter: averages the raw tracking pose
+        //  2) DEAD ZONE: tiny changes -> the video stays LOCKED
         //  3) adaptive follow: the bigger the real movement, the faster it follows
+        // ------------------------------------------------------------------
         AFRAME.registerComponent("smooth-follow", {
             schema: {
                 target:   { type: "selector" },
-                minAlpha: { default: 0.12 },   // follow speed for a medium move
-                still:    { default: 0.015 },  // very slow drift inside the dead zone (corrects tiny offsets invisibly)
-                dead:     { default: 1 },      // dead-zone size multiplier (2 = bigger lock, 0 = off)
-                range:    { default: 0.05 },   // movement (in "image widths") that counts as a full move
-                rotRange: { default: 0.15 }    // rotation (radians) that counts as a full move
+                minAlpha: { default: 0.12 },
+                still:    { default: 0.015 },
+                dead:     { default: 1 },
+                range:    { default: 0.05 },
+                rotRange: { default: 0.15 }
             },
 
             init: function () {
                 this.p = new THREE.Vector3();
                 this.q = new THREE.Quaternion();
                 this.s = new THREE.Vector3();
-                this.gp = new THREE.Vector3();     // pre-filtered goal
+                this.gp = new THREE.Vector3();
                 this.gq = new THREE.Quaternion();
                 this.gs = new THREE.Vector3();
                 this.first = true;
@@ -64,7 +198,7 @@
                 var tg = d.target.object3D;
                 var o = this.el.object3D;
 
-                if (!tg.visible) {                 // image lost -> hide, snap on next find
+                if (!tg.visible) {
                     o.visible = false;
                     this.first = true;
                     return;
@@ -73,39 +207,36 @@
                 tg.updateWorldMatrix(true, false);
                 tg.matrixWorld.decompose(this.p, this.q, this.s);
 
-                if (this.first || window.tune.raw) {   // first frame (or ?raw) -> jump straight there
+                if (this.first || window.tune.raw) {
                     o.position.copy(this.p);
                     o.quaternion.copy(this.q);
                     o.scale.copy(this.s);
                     this.gp.copy(this.p); this.gq.copy(this.q); this.gs.copy(this.s);
                     o.visible = true;
+                    if (this.first) this.el.emit("shown");   // -> starts the entrance effect
                     this.first = false;
                     return;
                 }
 
-                var f = Math.min(dt || 16.7, 100) / 16.7;          // same result on 30fps and 60fps phones
+                var f = Math.min(dt || 16.7, 100) / 16.7;
                 function rate(a) { return 1 - Math.pow(1 - a, f); }
 
-                // 1) pre-filter the raw pose
                 var pre = rate(0.5);
                 this.gp.lerp(this.p, pre);
                 this.gq.slerp(this.q, pre);
                 this.gs.lerp(this.s, pre);
 
-                // how far is the video from the goal? (position relative to the image size)
                 var size = Math.max(this.gs.x, 1e-6);
                 var move = o.position.distanceTo(this.gp) / size;
                 var turn = o.quaternion.angleTo(this.gq);
                 var sc   = o.scale.x / size - 1;
 
-                // 2) dead zone: 0.6% of the image width / ~0.7 degrees / 0.6% size
                 var dz = d.dead;
                 var exPos  = Math.max(0, move - 0.006 * dz) / d.range;
                 var exRot  = Math.max(0, turn - 0.012 * dz) / d.rotRange;
                 var exSc   = Math.max(0, Math.abs(sc) - 0.006 * dz) / d.range;
                 var amount = Math.min(1, Math.max(exPos, exRot, exSc));
 
-                // 3) inside the dead zone -> almost frozen; real move -> follows, faster for bigger moves
                 var alpha = amount === 0
                     ? d.still
                     : d.minAlpha * Math.sqrt(amount) + (1 - d.minAlpha) * amount * amount;
@@ -117,22 +248,108 @@
                 o.visible = true;
             }
         });
+
+        // ------------------------------------------------------------------
+        // REVEAL: entrance effect each time the image is found
+        //   fx = "grow"   -> grows out of the photo with a soft bounce + fade in   (default)
+        //   fx = "unfold" -> opens from the middle like a page + fade in
+        //   fx = "fade"   -> only fades in
+        // ------------------------------------------------------------------
+        AFRAME.registerComponent("reveal", {
+            schema: { duration: { default: 750 }, fx: { default: "grow" } },
+
+            init: function () {
+                this.t = -1;
+                this.el.object3D.scale.set(0.001, 0.001, 0.001);
+            },
+
+            start: function () {
+                this.t = 0;
+                this.apply(0);
+            },
+
+            apply: function (p) {
+                var c1 = 1.70158, c3 = c1 + 1;
+                var back = 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);   // ease-out with bounce
+                var smooth = 1 - Math.pow(1 - p, 3);                                 // ease-out
+                var s = this.el.object3D.scale;
+
+                if (this.data.fx === "unfold")    s.set(1, Math.max(0.001, back), 1);
+                else if (this.data.fx === "fade") s.set(1, 1, 1);
+                else                              s.setScalar(Math.max(0.001, 0.35 + 0.65 * back));
+
+                var mesh = this.el.getObject3D("mesh");
+                if (mesh && mesh.material) {
+                    mesh.material.transparent = true;
+                    mesh.material.opacity = Math.min(1, smooth * 1.3);
+                }
+            },
+
+            tick: function (time, dt) {
+                if (this.t < 0) return;
+                this.t += dt || 16.7;
+                var p = Math.min(1, this.t / this.data.duration);
+                this.apply(p);
+                if (p >= 1) this.t = -1;
+            }
+        });
     </script>
 </head>
 
 <body>
 
-    <button id="startButton">START AR</button>
-    <div id="status">Press START AR</div>
+    <!-- ================= START SCREEN ================= -->
+    <div id="startScreen">
+        <div id="logoWrap">
+            <!-- Put your logo next to index.html as logo.png (transparent PNG works best) -->
+            <img id="logo" src="./logo.png" alt=""
+                 onerror="this.style.display='none'; document.getElementById('logoText').style.display='block';">
+            <div id="logoText">قصر<br>نگار</div>
+        </div>
+        <div id="brandName">قصر نگار</div>
+        <div id="tagline">تجربه‌ای زنده از لحظه‌های شما</div>
+        <button id="startButton">شروع</button>
+        <div id="hint">برای بهترین تجربه، صدای گوشی را روشن کنید</div>
+    </div>
 
+    <!-- ================= SCAN GUIDE ================= -->
+    <div id="scanGuide">
+        <div id="scanFrame">
+            <div class="corner tl"></div><div class="corner tr"></div>
+            <div class="corner bl"></div><div class="corner br"></div>
+            <div id="scanLine"></div>
+        </div>
+        <div id="scanText">دوربین را روی عکس بگیرید</div>
+    </div>
+
+    <!-- ================= FULLSCREEN BUTTON ================= -->
+    <button id="fsButton">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>
+        </svg>
+        تمام صفحه
+    </button>
+
+    <!-- ================= FULLSCREEN PLAYER ================= -->
+    <div id="fullBox">
+        <div id="closeFull">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round">
+                <path d="M6 6l12 12M18 6L6 18"/>
+            </svg>
+        </div>
+    </div>
+
+    <div id="status"></div>
+
+    <!-- ================= AR SCENE ================= -->
     <a-scene
-        mindar-image="imageTargetSrc: ./targets.mind; warmupTolerance: 3; missTolerance: 10; filterMinCF: 0.0001; filterBeta: 5;"
+        mindar-image="imageTargetSrc: ./targets.mind; uiLoading: no; uiScanning: no; warmupTolerance: 3; missTolerance: 10; filterMinCF: 0.0001; filterBeta: 5;"
         color-space="sRGB"
         renderer="colorManagement: true"
         vr-mode-ui="enabled: false"
         device-orientation-permission-ui="enabled: false">
 
-        <a-assets timeout="15000">
+        <a-assets id="assets" timeout="15000">
             <video
                 id="myVideo"
                 src="./video.mp4"
@@ -146,15 +363,14 @@
 
         <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-        <!-- The tracked image (invisible anchor only) -->
         <a-entity id="myTarget" mindar-image-target="targetIndex: 0"></a-entity>
 
-        <!-- The video FOLLOWS the anchor smoothly (it is no longer a child of it) -->
         <a-entity id="videoHolder" smooth-follow="target: #myTarget">
             <a-video
                 id="arVideo"
                 src="#myVideo"
-                material="shader: flat; side: double"
+                reveal
+                material="shader: flat; side: double; transparent: true"
                 position="0 0 0"
                 width="1"
                 height="0.5625">
@@ -164,13 +380,9 @@
     </a-scene>
 
     <script>
-        // LIVE TUNING (add to the link, no file editing needed), e.g.  ?beta=5&smooth=0.08
-        //   cf     = filterMinCF      (lower = less jitter)              default 0.0001
-        //   beta   = filterBeta       (LOWER = less shake, higher = less lag)  default 10
-        //   smooth = extra smoothing  (lower = calmer, e.g. 0.06 ; higher = faster, e.g. 0.3)  default 0.12
-        //   dead   = dead-zone size (1 = default, 2 = locks harder when still, 0 = off)
-        //   raw    = turn the extra smoothing OFF (to compare)
-        //   miss = missTolerance, warm = warmupTolerance
+        // LIVE TUNING (add to the link):  cf, beta, smooth, dead, raw, miss, warm
+        //   fx    = entrance effect: grow (default) / unfold / fade
+        //   debug = show the status text      stats = FPS counter      nov = red test plane
         window.tune = { warmupTolerance: 3, missTolerance: 10, filterMinCF: 0.0001, filterBeta: 5, smooth: 0.12, dead: 1, raw: false };
         (function () {
             var q = new URLSearchParams(location.search);
@@ -183,35 +395,57 @@
 
             var scene = document.querySelector("a-scene");
             scene.setAttribute("mindar-image",
-                "imageTargetSrc: ./targets.mind; warmupTolerance: " + t.warmupTolerance +
+                "imageTargetSrc: ./targets.mind; uiLoading: no; uiScanning: no; warmupTolerance: " + t.warmupTolerance +
                 "; missTolerance: " + t.missTolerance + "; filterMinCF: " + t.filterMinCF +
                 "; filterBeta: " + t.filterBeta + ";");
             document.querySelector("#videoHolder").setAttribute("smooth-follow", { minAlpha: t.smooth, dead: t.dead });
+            if (q.has("fx")) document.querySelector("#arVideo").setAttribute("reveal", "fx", q.get("fx"));
 
-            // DIAGNOSTICS:  ?stats = FPS counter   ?nov = red plane instead of the video
             if (q.has("stats")) scene.setAttribute("stats", "true");
+            if (q.has("debug")) document.querySelector("#status").style.display = "block";
             window.noVideo = q.has("nov");
             if (window.noVideo) {
                 var av = document.querySelector("#arVideo");
                 av.removeAttribute("src");
-                av.setAttribute("material", "shader: flat; color: #ff0044; side: double");
+                av.setAttribute("material", "shader: flat; color: #ff0044; side: double; transparent: true");
             }
         })();
     </script>
 
     <script>
-        const video  = document.querySelector("#myVideo");
-        const target = document.querySelector("#myTarget");
-        const button = document.querySelector("#startButton");
-        const status = document.querySelector("#status");
+        const video       = document.querySelector("#myVideo");
+        const assets      = document.querySelector("#assets");
+        const target      = document.querySelector("#myTarget");
+        const holder      = document.querySelector("#videoHolder");
+        const arVideo     = document.querySelector("#arVideo");
+        const startScreen = document.querySelector("#startScreen");
+        const button      = document.querySelector("#startButton");
+        const scanGuide   = document.querySelector("#scanGuide");
+        const fsButton    = document.querySelector("#fsButton");
+        const fullBox     = document.querySelector("#fullBox");
+        const closeFull   = document.querySelector("#closeFull");
+        const status      = document.querySelector("#status");
 
+        let started = false;
         let targetVisible = false;
+        let fullMode = false;
         let audioChecked = false;
+
+        // ---------------- UI HELPERS ----------------
+        function updateUI() {
+            scanGuide.classList.toggle("on", started && !targetVisible && !fullMode);
+            fsButton.classList.toggle("on", started && targetVisible && !fullMode && !window.noVideo);
+        }
 
         function tuneText() {
             var t = window.tune;
             return " | cf " + t.filterMinCF + " beta " + t.filterBeta + " smooth " + (t.raw ? "OFF" : t.smooth + " dead " + t.dead);
         }
+
+        // ---------------- ENTRANCE EFFECT ----------------
+        holder.addEventListener("shown", function () {
+            arVideo.components.reveal && arVideo.components.reveal.start();
+        });
 
         // ---------------- VIDEO LOADING ----------------
         video.addEventListener("error", function () {
@@ -220,11 +454,9 @@
         });
 
         video.addEventListener("loadedmetadata", function () {
-            if (video.videoWidth === 0) {
-                status.textContent = "VIDEO CODEC NOT SUPPORTED - re-encode as H.264 8-bit";
-            } else if (button.style.display !== "none") {
-                status.textContent = "[v11] Press START AR - Video OK " + video.videoWidth + "x" + video.videoHeight + tuneText();
-            }
+            status.textContent = video.videoWidth === 0
+                ? "VIDEO CODEC NOT SUPPORTED - re-encode as H.264 8-bit"
+                : "[v12] Video OK " + video.videoWidth + "x" + video.videoHeight + tuneText();
         });
 
         async function waitForVideo() {
@@ -235,70 +467,55 @@
             });
         }
 
-        // ---------------- SOUND CHECK ----------------
-        // 2 seconds after playback starts, check if the file really contains decodable audio.
         function checkAudioTrack() {
             if (audioChecked || video.paused) return;
             audioChecked = true;
             var has = null;
-            if (typeof video.webkitAudioDecodedByteCount === "number") has = video.webkitAudioDecodedByteCount > 0; // Chrome / Safari
-            else if (typeof video.mozHasAudio === "boolean") has = video.mozHasAudio;                             // Firefox
+            if (typeof video.webkitAudioDecodedByteCount === "number") has = video.webkitAudioDecodedByteCount > 0;
+            else if (typeof video.mozHasAudio === "boolean") has = video.mozHasAudio;
             else if (video.audioTracks) has = video.audioTracks.length > 0;
-            console.log("Audio track present:", has);
-            if (has === false) {
-                status.textContent = "NO SOUND IN video.mp4 - re-export with AAC audio";
-            }
+            if (has === false) status.textContent = "NO SOUND IN video.mp4 - re-export with AAC audio";
         }
 
         // ---------------- START BUTTON ----------------
-        // The tap PLAYS THE VIDEO WITH SOUND (not muted) for a moment.
-        // That is what unlocks sound for later (on Android AND iPhone).
-        // The old version played it MUTED here, which does not unlock sound everywhere.
+        // Plays the video WITH sound for a moment inside the tap = unlocks sound for later.
         button.addEventListener("click", function () {
-            button.style.display = "none";
-            status.textContent = "Looking for image...";
+            started = true;
+            startScreen.classList.add("hide");
+            updateUI();
 
             video.muted = false;
             video.volume = 1;
-            const p = video.play();                 // must be called directly inside the tap
+            const p = video.play();
             if (p) {
                 p.then(function () {
-                    if (!targetVisible) {           // image not in view yet -> wait for it
+                    if (!targetVisible && !fullMode) {
                         video.pause();
                         video.currentTime = 0;
                     }
-                }).catch(function (e) {
-                    console.error("UNLOCK ERROR:", e);
-                });
+                }).catch(function (e) { console.error("UNLOCK ERROR:", e); });
             }
         });
 
         // ---------------- IMAGE FOUND ----------------
         target.addEventListener("targetFound", async function () {
             targetVisible = true;
-            status.textContent = "Image detected! Playing video...";
-            if (window.noVideo) { status.textContent = "NO-VIDEO TEST: red plane"; return; }
+            updateUI();
+            if (fullMode || window.noVideo) return;
 
             try {
                 await waitForVideo();
-                if (!targetVisible) return;
+                if (!targetVisible || fullMode) return;
 
-                // resume from where it stopped (no currentTime = 0 on purpose)
                 video.muted = false;
                 video.volume = 1;
                 try {
                     await video.play();
                 } catch (e) {
-                    // browser refused sound (no tap yet) -> play muted; next tap turns sound on
-                    video.muted = true;
+                    video.muted = true;          // no tap yet -> muted; next tap turns sound on
                     await video.play();
                 }
-
-                status.textContent = video.videoWidth === 0
-                    ? "VIDEO CODEC NOT SUPPORTED - re-encode as H.264 8-bit"
-                    : "[v11] Playing " + video.videoWidth + "x" + video.videoHeight
-                      + " | sound: " + (video.muted ? "OFF - tap screen" : "ON") + tuneText();
-
+                status.textContent = "[v12] Playing | sound: " + (video.muted ? "OFF" : "ON") + tuneText();
                 setTimeout(checkAudioTrack, 2000);
             } catch (error) {
                 console.error("PLAYBACK ERROR:", error);
@@ -306,14 +523,66 @@
             }
         });
 
+        // ---------------- IMAGE LOST ----------------
+        target.addEventListener("targetLost", function () {
+            targetVisible = false;
+            updateUI();
+            if (fullMode) return;                // keep playing in fullscreen
+            video.pause();
+        });
+
+        // ---------------- FULLSCREEN ----------------
+        function openFull(e) {
+            if (e) e.stopPropagation();
+            fullMode = true;
+            fullBox.appendChild(video);          // move the same video (keeps time + sound)
+            video.controls = true;
+            fullBox.classList.add("on");
+            updateUI();
+            video.muted = false;
+            video.play().catch(function () {});
+
+            // real browser fullscreen + landscape where the phone allows it (Android)
+            try {
+                if (fullBox.requestFullscreen) {
+                    fullBox.requestFullscreen().then(function () {
+                        if (screen.orientation && screen.orientation.lock) {
+                            screen.orientation.lock("landscape").catch(function () {});
+                        }
+                    }).catch(function () {});
+                }
+            } catch (err) {}
+        }
+
+        function exitFull(e) {
+            if (e) e.stopPropagation();
+            if (!fullMode) return;
+            fullMode = false;
+            video.controls = false;
+            assets.appendChild(video);           // back into the AR scene
+            fullBox.classList.remove("on");
+            try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (err) {}
+            if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+
+            if (targetVisible) video.play().catch(function () {});
+            else video.pause();
+            updateUI();
+        }
+
+        fsButton.addEventListener("click", openFull);
+        closeFull.addEventListener("click", exitFull);
+        document.addEventListener("fullscreenchange", function () {
+            if (!document.fullscreenElement && fullMode) exitFull();   // back button / swipe
+        });
+
         // ---------------- ANY TAP = SOUND ON ----------------
         function soundOnTap() {
+            if (!started) return;
             if (video.muted || video.volume === 0) {
                 video.muted = false;
                 video.volume = 1;
             }
-            // if the browser had paused it, start it again (only while the image is visible)
-            if (targetVisible && video.paused && !window.noVideo) {
+            if (targetVisible && !fullMode && video.paused && !window.noVideo) {
                 video.play().catch(function () {});
             }
         }
@@ -321,17 +590,11 @@
             document.addEventListener(evt, soundOnTap);
         });
 
-        // ---------------- IMAGE LOST ----------------
-        target.addEventListener("targetLost", function () {
-            targetVisible = false;
-            video.pause();
-            status.textContent = "Looking for image...";
-        });
-
         // ---------------- CAMERA ERROR ----------------
         document.querySelector("a-scene").addEventListener("arError", function (event) {
             console.error("AR ERROR:", event);
-            status.textContent = "Camera error. Check permissions.";
+            status.style.display = "block";
+            status.textContent = "دسترسی به دوربین ممکن نیست. اجازه دوربین را بررسی کنید.";
         });
     </script>
 
